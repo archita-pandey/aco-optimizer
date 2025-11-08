@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACO Point Optimizer with Map Background</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #1e1e1e;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        .sidebar {
+            width: 350px;
+            min-width: 350px;
+            background: #2d2d2d;
+            padding: 20px;
+            border-right: 1px solid #444;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            min-width: 0;
+            background: #0a0a0a;
+        }
+        
+        canvas {
+            display: block;
+            cursor: crosshair;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #3d3d3d;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: white;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        
+        button {
+            background: #4CAF50;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 12px;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        button.secondary {
+            background: #2196F3;
+        }
+        
+        button.secondary:hover {
+            background: #1976D2;
+        }
+        
+        button.danger {
+            background: #f44336;
+        }
+        
+        button.danger:hover {
+            background: #d32f2f;
+        }
+        
+        button.warning {
+            background: #ff9800;
+        }
+        
+        button.warning:hover {
+            background: #f57c00;
+        }
+        
+        .file-input-container {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-container input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 12px;
+            background: #ff9800;
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        
+        .file-input-label:hover {
+            background: #f57c00;
+        }
+        
+        .points-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #3d3d3d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        
+        .point-item {
+            padding: 8px;
+            margin: 3px 0;
+            background: #4d4d4d;
+            border-radius: 4px;
+            font-size: 13px;
+            border-left: 3px solid #2196F3;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            background: #333;
+            border-radius: 6px;
+            font-size: 14px;
+            border-left: 4px solid #4CAF50;
+        }
+        
+        h2 {
+            color: #4CAF50;
+            margin-top: 0;
+        }
+        
+        h3 {
+            color: #2196F3;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+        
+        .image-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .image-controls button {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+        }
+        
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .animation-controls button {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+        }
+        
+        /* Scrollbar styling */
+        .points-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .points-list::-webkit-scrollbar-track {
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+        
+        .points-list::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+        
+        .points-list::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+        
+        .background-controls {
+            background: #3d3d3d;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        
+        .animation-info {
+            background: #333;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="controls">
+                <h2>ACO Point Optimizer with Maps</h2>
+                
+                <div class="control-group">
+                    <label>Click on canvas to place points</label>
+                </div>
+                
+                <div class="control-group background-controls">
+                    <h3>Background Image</h3>
+                    <div class="file-input-container">
+                        <input type="file" id="imageUpload" accept="image/*">
+                        <label class="file-input-label">Upload Map/Image</label>
+                    </div>
+                    <div class="image-controls">
+                        <button id="clearImage" class="warning">Remove Background</button>
+                        <button id="fitImage" class="secondary">Fit Image</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>ACO Parameters</h3>
+                    <label>Number of Ants:</label>
+                    <input type="number" id="numAnts" value="10" min="1" max="100">
+                    
+                    <label>Iterations:</label>
+                    <input type="number" id="iterations" value="100" min="1" max="1000">
+                    
+                    <label>Alpha (Pheromone Importance):</label>
+                    <input type="number" id="alpha" value="1.0" step="0.1" min="0.1" max="5.0">
+                    
+                    <label>Beta (Distance Importance):</label>
+                    <input type="number" id="beta" value="2.0" step="0.1" min="0.1" max="5.0">
+                    
+                    <label>Evaporation Rate:</label>
+                    <input type="number" id="evaporation" value="0.5" step="0.1" min="0.1" max="0.9">
+                    
+                    <label>Q (Pheromone Constant):</label>
+                    <input type="number" id="q" value="100" min="1" max="1000">
+                </div>
+                
+                <div class="control-group">
+                    <button id="runACO" class="secondary">Run ACO Optimization</button>
+                    <button id="findNearest">Find Nearest Points</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Animation Controls</h3>
+                    <div class="animation-controls">
+                        <button id="startAnimation" class="secondary">Start Animation</button>
+                        <button id="stopAnimation" class="warning">Stop Animation</button>
+                    </div>
+                    <label>Animation Speed:</label>
+                    <input type="range" id="animationSpeed" min="1" max="10" value="5">
+                    <div class="animation-info" id="animationInfo">
+                        Animation: Stopped
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <button id="clearPoints" class="danger">Clear All Points</button>
+                    <button id="generateRandom">Generate Random Points</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Points (<span id="pointCount">0</span>)</h3>
+                    <div class="points-list" id="pointsList">
+                        <!-- Points will be listed here -->
+                    </div>
+                </div>
+                
+                <div class="status" id="status">
+                    Ready to place points...
+                </div>
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="mainCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // ACO Algorithm
+        class ACO {
+            constructor(points, options = {}) {
+                this.points = points;
+                this.numAnts = options.numAnts || 10;
+                this.iterations = options.iterations || 100;
+                this.alpha = options.alpha || 1.0;
+                this.beta = options.beta || 2.0;
+                this.evaporation = options.evaporation || 0.5;
+                this.q = options.q || 100;
+                
+                this.numPoints = points.length;
+                this.distances = this.calculateDistances();
+                this.pheromones = this.initializePheromones();
+                this.bestPath = null;
+                this.bestDistance = Infinity;
+            }
+            
+            calculateDistances() {
+                const distances = [];
+                for (let i = 0; i < this.numPoints; i++) {
+                    distances[i] = [];
+                    for (let j = 0; j < this.numPoints; j++) {
+                        if (i === j) {
+                            distances[i][j] = 0;
+                        } else {
+                            const dx = this.points[i].x - this.points[j].x;
+                            const dy = this.points[i].y - this.points[j].y;
+                            distances[i][j] = Math.sqrt(dx * dx + dy * dy);
+                        }
+                    }
+                }
+                return distances;
+            }
+            
+            initializePheromones() {
+                const pheromones = [];
+                for (let i = 0; i < this.numPoints; i++) {
+                    pheromones[i] = [];
+                    for (let j = 0; j < this.numPoints; j++) {
+                        pheromones[i][j] = i === j ? 0 : 1.0;
+                    }
+                }
+                return pheromones;
+            }
+            
+            run() {
+                for (let iter = 0; iter < this.iterations; iter++) {
+                    const antPaths = this.constructAntPaths();
+                    this.updatePheromones(antPaths);
+                    this.updateBestPath(antPaths);
+                }
+                
+                return {
+                    path: this.bestPath,
+                    distance: this.bestDistance,
+                    points: this.points
+                };
+            }
+            
+            constructAntPaths() {
+                const antPaths = [];
+                
+                for (let ant = 0; ant < this.numAnts; ant++) {
+                    const path = [Math.floor(Math.random() * this.numPoints)];
+                    const visited = new Set(path);
+                    
+                    while (visited.size < this.numPoints) {
+                        const current = path[path.length - 1];
+                        const next = this.selectNextPoint(current, visited);
+                        path.push(next);
+                        visited.add(next);
+                    }
+                    
+                    // Return to start
+                    path.push(path[0]);
+                    antPaths.push(path);
+                }
+                
+                return antPaths;
+            }
+            
+            selectNextPoint(current, visited) {
+                const probabilities = [];
+                let total = 0;
+                
+                for (let next = 0; next < this.numPoints; next++) {
+                    if (!visited.has(next)) {
+                        const pheromone = Math.pow(this.pheromones[current][next], this.alpha);
+                        const heuristic = Math.pow(1 / this.distances[current][next], this.beta);
+                        const probability = pheromone * heuristic;
+                        probabilities.push({ point: next, probability });
+                        total += probability;
+                    }
+                }
+                
+                // Normalize probabilities
+                let random = Math.random() * total;
+                for (const prob of probabilities) {
+                    random -= prob.probability;
+                    if (random <= 0) {
+                        return prob.point;
+                    }
+                }
+                
+                return probabilities[probabilities.length - 1].point;
+            }
+            
+            updatePheromones(antPaths) {
+                // Evaporate pheromones
+                for (let i = 0; i < this.numPoints; i++) {
+                    for (let j = 0; j < this.numPoints; j++) {
+                        this.pheromones[i][j] *= (1 - this.evaporation);
+                    }
+                }
+                
+                // Add new pheromones
+                for (const path of antPaths) {
+                    const pathDistance = this.calculatePathDistance(path);
+                    const pheromoneDelta = this.q / pathDistance;
+                    
+                    for (let i = 0; i < path.length - 1; i++) {
+                        const from = path[i];
+                        const to = path[i + 1];
+                        this.pheromones[from][to] += pheromoneDelta;
+                        this.pheromones[to][from] += pheromoneDelta;
+                    }
+                }
+            }
+            
+            calculatePathDistance(path) {
+                let distance = 0;
+                for (let i = 0; i < path.length - 1; i++) {
+                    distance += this.distances[path[i]][path[i + 1]];
+                }
+                return distance;
+            }
+            
+            updateBestPath(antPaths) {
+                for (const path of antPaths) {
+                    const distance = this.calculatePathDistance(path);
+                    if (distance < this.bestDistance) {
+                        this.bestDistance = distance;
+                        this.bestPath = [...path];
+                    }
+                }
+            }
+            
+            findNearestPoints() {
+                const nearest = [];
+                for (let i = 0; i < this.numPoints; i++) {
+                    let minDist = Infinity;
+                    let nearestPoint = -1;
+                    
+                    for (let j = 0; j < this.numPoints; j++) {
+                        if (i !== j && this.distances[i][j] < minDist) {
+                            minDist = this.distances[i][j];
+                            nearestPoint = j;
+                        }
+                    }
+                    
+                    nearest.push({
+                        from: i,
+                        to: nearestPoint,
+                        distance: minDist
+                    });
+                }
+                
+                return nearest;
+            }
+        }
+
+        // Main Application
+        class PointOptimizerApp {
+            constructor() {
+                this.canvas = document.getElementById('mainCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.points = [];
+                this.nearestPairs = [];
+                this.acoPath = null;
+                this.backgroundImage = null;
+                this.backgroundScale = 1;
+                this.backgroundOffset = { x: 0, y: 0 };
+                
+                // Animation properties
+                this.isAnimating = false;
+                this.animationFrame = null;
+                this.currentAnimationStep = 0;
+                this.animationPath = [];
+                this.animationSpeed = 5;
+                
+                this.setupCanvas();
+                this.setupEventListeners();
+                this.render();
+            }
+            
+            setupCanvas() {
+                this.updateCanvasSize();
+                
+                // Handle window resize
+                window.addEventListener('resize', () => {
+                    this.updateCanvasSize();
+                    this.render();
+                });
+            }
+            
+            updateCanvasSize() {
+                const container = this.canvas.parentElement;
+                this.canvas.width = container.clientWidth;
+                this.canvas.height = container.clientHeight;
+            }
+            
+            setupEventListeners() {
+                // Canvas click to add points
+                this.canvas.addEventListener('click', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    this.addPoint(x, y);
+                });
+                
+                // Image upload
+                document.getElementById('imageUpload').addEventListener('change', (e) => {
+                    this.handleImageUpload(e);
+                });
+                
+                document.getElementById('clearImage').addEventListener('click', () => {
+                    this.backgroundImage = null;
+                    this.render();
+                    this.updateStatus("Background image removed");
+                });
+                
+                document.getElementById('fitImage').addEventListener('click', () => {
+                    this.fitBackgroundImage();
+                });
+                
+                // Animation controls
+                document.getElementById('startAnimation').addEventListener('click', () => {
+                    this.startAnimation();
+                });
+                
+                document.getElementById('stopAnimation').addEventListener('click', () => {
+                    this.stopAnimation();
+                });
+                
+                document.getElementById('animationSpeed').addEventListener('input', (e) => {
+                    this.animationSpeed = parseInt(e.target.value);
+                });
+                
+                // Control buttons
+                document.getElementById('runACO').addEventListener('click', () => this.runACO());
+                document.getElementById('findNearest').addEventListener('click', () => this.findNearestPoints());
+                document.getElementById('clearPoints').addEventListener('click', () => this.clearPoints());
+                document.getElementById('generateRandom').addEventListener('click', () => this.generateRandomPoints());
+            }
+            
+            handleImageUpload(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.backgroundImage = img;
+                            this.fitBackgroundImage();
+                            this.updateStatus("Background image loaded");
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+            
+            fitBackgroundImage() {
+                if (!this.backgroundImage) return;
+                
+                const canvasAspect = this.canvas.width / this.canvas.height;
+                const imgAspect = this.backgroundImage.width / this.backgroundImage.height;
+                
+                if (canvasAspect > imgAspect) {
+                    // Canvas is wider than image
+                    this.backgroundScale = this.canvas.height / this.backgroundImage.height;
+                    this.backgroundOffset.x = (this.canvas.width - this.backgroundImage.width * this.backgroundScale) / 2;
+                    this.backgroundOffset.y = 0;
+                } else {
+                    // Canvas is taller than image
+                    this.backgroundScale = this.canvas.width / this.backgroundImage.width;
+                    this.backgroundOffset.x = 0;
+                    this.backgroundOffset.y = (this.canvas.height - this.backgroundImage.height * this.backgroundScale) / 2;
+                }
+                
+                this.render();
+            }
+            
+            addPoint(x, y) {
+                this.points.push({ x, y, id: this.points.length });
+                this.nearestPairs = [];
+                this.acoPath = null;
+                this.stopAnimation();
+                this.updatePointsList();
+                this.render();
+                this.updateStatus(`Added point at (${Math.round(x)}, ${Math.round(y)})`);
+            }
+            
+            runACO() {
+                if (this.points.length < 3) {
+                    this.updateStatus("Need at least 3 points for ACO optimization");
+                    return;
+                }
+                
+                this.updateStatus("Running ACO optimization...");
+                
+                const options = {
+                    numAnts: parseInt(document.getElementById('numAnts').value),
+                    iterations: parseInt(document.getElementById('iterations').value),
+                    alpha: parseFloat(document.getElementById('alpha').value),
+                    beta: parseFloat(document.getElementById('beta').value),
+                    evaporation: parseFloat(document.getElementById('evaporation').value),
+                    q: parseFloat(document.getElementById('q').value)
+                };
+                
+                // Run ACO in a timeout to avoid blocking the UI
+                setTimeout(() => {
+                    const aco = new ACO(this.points, options);
+                    const result = aco.run();
+                    
+                    this.acoPath = result.path;
+                    this.nearestPairs = [];
+                    this.stopAnimation();
+                    
+                    this.updateStatus(`ACO completed! Best path distance: ${result.distance.toFixed(2)}`);
+                    this.render();
+                }, 100);
+            }
+            
+            findNearestPoints() {
+                if (this.points.length < 2) {
+                    this.updateStatus("Need at least 2 points to find nearest neighbors");
+                    return;
+                }
+                
+                const aco = new ACO(this.points);
+                this.nearestPairs = aco.findNearestPoints();
+                this.acoPath = null;
+                this.stopAnimation();
+                
+                this.updateStatus("Found nearest points for all nodes");
+                this.render();
+            }
+            
+            startAnimation() {
+                if (!this.acoPath || this.acoPath.length < 2) {
+                    this.updateStatus("No path to animate. Run ACO optimization first.");
+                    return;
+                }
+                
+                this.isAnimating = true;
+                this.currentAnimationStep = 0;
+                this.animationPath = [];
+                this.updateAnimationInfo();
+                this.animateStep();
+            }
+            
+            stopAnimation() {
+                this.isAnimating = false;
+                if (this.animationFrame) {
+                    cancelAnimationFrame(this.animationFrame);
+                    this.animationFrame = null;
+                }
+                this.updateAnimationInfo();
+                this.render();
+            }
+            
+            animateStep() {
+                if (!this.isAnimating) return;
+                
+                const totalSteps = this.acoPath.length - 1;
+                const speedFactor = this.animationSpeed / 5; // Normalize speed
+                
+                this.currentAnimationStep += 0.05 * speedFactor;
+                
+                if (this.currentAnimationStep >= totalSteps) {
+                    this.currentAnimationStep = totalSteps;
+                    this.isAnimating = false;
+                }
+                
+                // Build the current path for animation
+                this.animationPath = [];
+                const currentStep = Math.floor(this.currentAnimationStep);
+                const progress = this.currentAnimationStep - currentStep;
+                
+                for (let i = 0; i <= currentStep; i++) {
+                    this.animationPath.push(this.acoPath[i]);
+                }
+                
+                // Add partial segment for smooth animation
+                if (progress > 0 && currentStep < totalSteps) {
+                    const fromPoint = this.points[this.acoPath[currentStep]];
+                    const toPoint = this.points[this.acoPath[currentStep + 1]];
+                    const currentX = fromPoint.x + (toPoint.x - fromPoint.x) * progress;
+                    const currentY = fromPoint.y + (toPoint.y - fromPoint.y) * progress;
+                    
+                    this.animationPath.push({ x: currentX, y: currentY, temp: true });
+                }
+                
+                this.render();
+                this.updateAnimationInfo();
+                
+                if (this.isAnimating) {
+                    this.animationFrame = requestAnimationFrame(() => this.animateStep());
+                }
+            }
+            
+            updateAnimationInfo() {
+                const info = document.getElementById('animationInfo');
+                if (this.isAnimating) {
+                    const progress = ((this.currentAnimationStep / (this.acoPath.length - 1)) * 100).toFixed(1);
+                    info.textContent = `Animating: ${progress}%`;
+                    info.style.background = '#4CAF50';
+                } else {
+                    info.textContent = 'Animation: Stopped';
+                    info.style.background = '#333';
+                }
+            }
+            
+            clearPoints() {
+                this.points = [];
+                this.nearestPairs = [];
+                this.acoPath = null;
+                this.stopAnimation();
+                this.updatePointsList();
+                this.render();
+                this.updateStatus("All points cleared");
+            }
+            
+            generateRandomPoints() {
+                const count = 15;
+                this.points = [];
+                
+                for (let i = 0; i < count; i++) {
+                    const x = 50 + Math.random() * (this.canvas.width - 100);
+                    const y = 50 + Math.random() * (this.canvas.height - 100);
+                    this.points.push({ x, y, id: i });
+                }
+                
+                this.nearestPairs = [];
+                this.acoPath = null;
+                this.stopAnimation();
+                this.updatePointsList();
+                this.render();
+                this.updateStatus(`Generated ${count} random points`);
+            }
+            
+            updatePointsList() {
+                const pointsList = document.getElementById('pointsList');
+                const pointCount = document.getElementById('pointCount');
+                
+                pointCount.textContent = this.points.length;
+                pointsList.innerHTML = '';
+                
+                this.points.forEach((point, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'point-item';
+                    div.textContent = `Point ${index}: (${Math.round(point.x)}, ${Math.round(point.y)})`;
+                    pointsList.appendChild(div);
+                });
+            }
+            
+            updateStatus(message) {
+                document.getElementById('status').textContent = message;
+            }
+            
+            render() {
+                // Clear canvas
+                this.ctx.fillStyle = '#0a0a0a';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw background image
+                if (this.backgroundImage) {
+                    this.ctx.drawImage(
+                        this.backgroundImage,
+                        this.backgroundOffset.x,
+                        this.backgroundOffset.y,
+                        this.backgroundImage.width * this.backgroundScale,
+                        this.backgroundImage.height * this.backgroundScale
+                    );
+                }
+                
+                // Draw nearest point connections
+                if (this.nearestPairs.length > 0 && !this.isAnimating) {
+                    this.ctx.strokeStyle = '#ff4444';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.setLineDash([5, 5]);
+                    
+                    this.nearestPairs.forEach(pair => {
+                        const from = this.points[pair.from];
+                        const to = this.points[pair.to];
+                        
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(from.x, from.y);
+                        this.ctx.lineTo(to.x, to.y);
+                        this.ctx.stroke();
+                    });
+                    
+                    this.ctx.setLineDash([]);
+                }
+                
+                // Draw animated ACO path
+                if (this.animationPath.length > 1) {
+                    this.ctx.strokeStyle = '#44ff44';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    
+                    for (let i = 0; i < this.animationPath.length - 1; i++) {
+                        const from = this.animationPath[i].temp ? 
+                            this.animationPath[i] : 
+                            this.points[this.animationPath[i]];
+                        const to = this.animationPath[i + 1].temp ? 
+                            this.animationPath[i + 1] : 
+                            this.points[this.animationPath[i + 1]];
+                        
+                        if (i === 0) {
+                            this.ctx.moveTo(from.x, from.y);
+                        }
+                        this.ctx.lineTo(to.x, to.y);
+                    }
+                    
+                    this.ctx.stroke();
+                    
+                    // Draw moving dot
+                    if (this.animationPath.length > 0) {
+                        const lastPoint = this.animationPath[this.animationPath.length - 1];
+                        const currentPos = lastPoint.temp ? lastPoint : this.points[lastPoint];
+                        
+                        this.ctx.fillStyle = '#ff0000';
+                        this.ctx.beginPath();
+                        this.ctx.arc(currentPos.x, currentPos.y, 8, 0, 2 * Math.PI);
+                        this.ctx.fill();
+                        this.ctx.strokeStyle = 'white';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.stroke();
+                    }
+                }
+                // Draw static ACO path when not animating
+                else if (this.acoPath && this.acoPath.length > 1 && !this.isAnimating) {
+                    this.ctx.strokeStyle = '#44ff44';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    
+                    for (let i = 0; i < this.acoPath.length - 1; i++) {
+                        const from = this.points[this.acoPath[i]];
+                        const to = this.points[this.acoPath[i + 1]];
+                        
+                        if (i === 0) {
+                            this.ctx.moveTo(from.x, from.y);
+                        }
+                        this.ctx.lineTo(to.x, to.y);
+                    }
+                    
+                    this.ctx.stroke();
+                }
+                
+                // Draw points
+                this.points.forEach((point, index) => {
+                    // Point circle
+                    this.ctx.fillStyle = '#2196F3';
+                    this.ctx.beginPath();
+                    this.ctx.arc(point.x, point.y, 10, 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    
+                    // Point outline
+                    this.ctx.strokeStyle = 'white';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                    
+                    // Point label
+                    this.ctx.fillStyle = 'white';
+                    this.ctx.font = 'bold 14px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.fillText(index, point.x, point.y);
+                });
+            }
+        }
+
+        // Initialize the application when the page loads
+        window.addEventListener('load', () => {
+            new PointOptimizerApp();
+        });
+    </script>
+</body>
+</html>
